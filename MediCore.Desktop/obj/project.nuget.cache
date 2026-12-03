@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "dgSpecHash": "u5biGR+RiMQ=",
+  "success": false,
+  "projectFilePath": "D:\\HMS\\MediCoreHMS\\MediCore.Desktop\\MediCore.Desktop.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Asus\\.nuget\\packages\\communitytoolkit.mvvm\\8.2.0\\communitytoolkit.mvvm.8.2.0.nupkg.sha512",
+    "C:\\Users\\Asus\\.nuget\\packages\\questpdf\\2024.3.0\\questpdf.2024.3.0.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1603",
+      "level": "Warning",
+      "message": "MediCore.Desktop depends on QuestPDF (>= 2024.1.0) but QuestPDF 2024.1.0 was not found. QuestPDF 2024.3.0 was resolved instead.",
+      "projectPath": "D:\\HMS\\MediCoreHMS\\MediCore.Desktop\\MediCore.Desktop.csproj",
+      "warningLevel": 1,
+      "filePath": "D:\\HMS\\MediCoreHMS\\MediCore.Desktop\\MediCore.Desktop.csproj",
+      "libraryId": "QuestPDF",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1102",
+      "level": "Error",
+      "message": "Unable to find package ClosedXML with version (>= 13.4.0)\r\n  - Found 89 version(s) in nuget.org [ Nearest version: 0.105.1 ]",
+      "projectPath": "D:\\HMS\\MediCoreHMS\\MediCore.Desktop\\MediCore.Desktop.csproj",
+      "filePath": "D:\\HMS\\MediCoreHMS\\MediCore.Desktop\\MediCore.Desktop.csproj",
+      "libraryId": "ClosedXML",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1101",
+      "level": "Error",
+      "message": "Unable to find package ZXing.Net.Wpf. No packages exist with this id in source(s): nuget.org",
+      "projectPath": "D:\\HMS\\MediCoreHMS\\MediCore.Desktop\\MediCore.Desktop.csproj",
+      "filePath": "D:\\HMS\\MediCoreHMS\\MediCore.Desktop\\MediCore.Desktop.csproj",
+      "libraryId": "ZXing.Net.Wpf",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
+}

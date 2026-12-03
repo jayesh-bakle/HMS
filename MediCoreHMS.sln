@@ -1,0 +1,26 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = MediCore.Domain, MediCore.Domain\MediCore.Domain.csproj, MediCore.Domain
+EndProject
+# Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = MediCore.Contracts, MediCore.Contracts\MediCore.Contracts.csproj, MediCore.Contracts
+EndProject
+# Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = MediCore.Application, MediCore.Application\MediCore.Application.csproj, MediCore.Application
+EndProject
+# Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = MediCore.Infrastructure, MediCore.Infrastructure\MediCore.Infrastructure.csproj, MediCore.Infrastructure
+EndProject
+# Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = MediCore.Worker, MediCore.Worker\MediCore.Worker.csproj, MediCore.Worker
+EndProject
+# Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = MediCore.Api, MediCore.Api\MediCore.Api.csproj, MediCore.Api
+EndProject
+# Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = MediCore.Desktop, MediCore.Desktop\MediCore.Desktop.csproj, MediCore.Desktop
+EndProject
+Global
+  GlobalSection(SolutionConfiguration) = postDebug
+      Debug = Debug
+      Release = Release
+  EndGlobalSection
+  GlobalSection(ProjectConfiguration) = postDebug
+  EndGlobalSection
+  GlobalSection(SolutionProperties) = preSolution
+      HideSolutionNode = FALSE
+  EndGlobalSection
+EndGlobal

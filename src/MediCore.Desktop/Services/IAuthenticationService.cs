@@ -6,8 +6,8 @@ namespace MediCore.Desktop.Services
 {
     public interface IAuthenticationService
     {
-        Task<LoginResponse> LoginAsync(string username, string password, string ipAddress);
         Task<LoginResponse> LoginAsync(LoginRequest request, string ipAddress);
+        Task<LoginResponse> LoginAsync(string username, string password, string ipAddress);
         Task<RegisterResponse> RegisterAsync(RegisterRequest request);
         Task<RefreshTokenResponse> RefreshTokenAsync(string refreshToken, string ipAddress);
         Task<LogoutResponse> LogoutAsync(string refreshToken, string ipAddress);

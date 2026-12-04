@@ -45,7 +45,7 @@ namespace MediCore.Desktop.Services
 
         public async Task<LoginResponse> LoginAsync(string username, string password, string ipAddress)
         {
-            return await LoginAsync(new LoginRequest { Username = username, Password = password }, "127.0.0.1");
+            return await LoginAsync(new LoginRequest { Username = username, Password = password }, ipAddress);
         }
 
         public async Task<RegisterResponse> RegisterAsync(RegisterRequest request)

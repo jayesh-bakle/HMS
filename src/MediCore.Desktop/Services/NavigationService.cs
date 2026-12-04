@@ -40,7 +40,7 @@ namespace MediCore.Desktop.Services
                 throw new ArgumentException($"View '{viewName}View' not found");
             }
 
-            var view = App.Current.Services.GetService(viewType) as UserControl;
+            var view = _serviceProvider.GetService(viewType) as UserControl;
             if (view == null)
             {
                 throw new InvalidOperationException($"View '{viewName}View' not registered in DI container");

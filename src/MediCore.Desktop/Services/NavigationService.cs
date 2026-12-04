@@ -1,98 +1,62 @@
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
-using System.Windows;
-using Microsoft.Extensions.DependencyInjection;
+using System.Windows.Input;
+using MediCore.Desktop.Services;
 
 namespace MediCore.Desktop.Services
 {
     public class NavigationService : INavigationService
     {
-        private readonly IServiceProvider _serviceProvider;
-        private readonly Stack<NavigationEntry> _navigationHistory = new();
-        private ContentControl _mainContent;
+        private readonly Frame _mainFrame;
+        private readonly Dictionary<string, Type> _pages = new();
+        private readonly Stack<string> _backStack = new();
 
-        public NavigationService(IServiceProvider serviceProvider)
+        public NavigationService(Frame mainFrame)
         {
-            _serviceProvider = serviceProvider;
+            _mainFrame = mainFrame;
         }
 
-        public void SetMainContent(ContentControl mainContent)
+        public void RegisterPage(string key, Type pageType)
         {
-            _mainContent = mainContent;
+            if (!_pages.ContainsKey(key))
+            {
+                _pages[key] = pageType;
+            }
         }
 
-        public void Navigate(string viewName)
+        public void NavigateTo(string pageKey)
         {
-            Navigate(viewName, null);
+            if (_pages.TryGetValue(pageKey, out var pageType))
+            {
+                var page = (FrameworkElement)Activator.CreateInstance(pageType);
+                _mainFrame.Navigate(page);
+                _backStack.Push(pageKey);
+            }
         }
 
-        public void Navigate(string viewName, object parameter)
+        public void NavigateTo(string pageKey, object parameter)
         {
-            if (_mainContent == null)
+            if (_pages.TryGetValue(pageKey, out var pageType))
             {
-                throw new InvalidOperationException("Main content not set. Call SetMainContent first.");
-            }
-
-            var viewType = Type.GetType($"MediCore.Desktop.Views.{viewName}View");
-            if (viewType == null)
-            {
-                throw new ArgumentException($"View '{viewName}View' not found");
-            }
-
-            var view = _serviceProvider.GetService(viewType) as UserControl;
-            if (view == null)
-            {
-                throw new InvalidOperationException($"View '{viewName}View' not registered in DI container");
-            }
-
-            // Save current view to history
-            if (_mainContent.Content != null)
-            {
-                _navigationHistory.Push(new NavigationEntry
-                {
-                    ViewName = _mainContent.Content.GetType().Name,
-                    Parameter = null
-                });
-            }
-
-            _mainContent.Content = view;
-
-            // Pass parameter if view supports it
-            if (view.DataContext is INavigationAware navigationAware)
-            {
-                navigationAware.OnNavigatedTo(parameter);
+                var page = (FrameworkElement)Activator.CreateInstance(pageType);
+                _mainFrame.Navigate(page, parameter);
+                _backStack.Push(pageKey);
             }
         }
+
+        public event Action RequestClose;
+
+        public bool CanGoBack => _backStack.Count > 0;
 
         public void GoBack()
         {
-            if (_navigationHistory.Count > 0 && _mainContent != null)
+            if (CanGoBack)
             {
-                var previousEntry = _navigationHistory.Pop();
-                var viewType = Type.GetType($"MediCore.Desktop.Views.{previousEntry.ViewName}");
-                if (viewType != null)
-                {
-                    var view = App.Current.Services.GetService(viewType) as UserControl;
-                    if (view != null)
-                    {
-                        _mainContent.Content = view;
-
-                        if (view.DataContext is INavigationAware navigationAware)
-                        {
-                            navigationAware.OnNavigatedTo(previousEntry.Parameter);
-                        }
-                    }
-                }
+                _backStack.Pop();
+                // Navigate to previous page or close
+                RequestClose?.Invoke();
             }
-        }
-
-        public bool CanGoBack => _navigationHistory.Count > 0;
-
-        private class NavigationEntry
-        {
-            public string ViewName { get; set; }
-            public object Parameter { get; set; }
         }
     }
 }

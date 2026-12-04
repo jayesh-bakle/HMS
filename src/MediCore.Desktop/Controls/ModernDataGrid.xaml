@@ -21,7 +21,7 @@
         <Setter Property="AutoGenerateColumns" Value="False"/>
         <Setter Property="SelectionMode" Value="Single"/>
         <Setter Property="SelectionUnit" Value="FullRow"/>
-        <Setter Property="AutoGeneratingColumn" Value="False"/>
+        <Setter Property="AutoGenerateColumns" Value="False"/>
         <Setter Property="RowHeight" Value="44"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontFamily" Value="Segoe UI"/>
@@ -77,7 +77,6 @@
                     <Border x:Name="RowBorder"
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="0,0,0,1"
                             BorderThickness="0,0,0,1"
                             BorderBrush="{DynamicResource DataGridGridLineBrush}"
                             SnapsToDevicePixels="True">

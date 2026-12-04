@@ -1,0 +1,540 @@
+using MediCore.Application.Features.Authentication.Interfaces;
+using MediCore.Application.Common.Interfaces;
+using MediCore.Domain.Entities;
+using MediCore.Infrastructure.Auth;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using BCrypt.Net;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using System.Security.Cryptography;
+
+namespace MediCore.Infrastructure.Auth
+{
+    public class AuthService : IAuthService
+    {
+        private readonly IApplicationDbContext _context;
+        private readonly IConfiguration _configuration;
+        private readonly IJwtService _jwtService;
+
+        public AuthService(IApplicationDbContext context, IConfiguration configuration, IJwtService jwtService)
+        {
+            _context = context;
+            _configuration = configuration;
+            _jwtService = jwtService;
+        }
+
+        public async Task<LoginResponse> LoginAsync(LoginRequest request, string ipAddress)
+        {
+            var user = await _context.Users
+                .Include(u => u.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                .FirstOrDefaultAsync(u => u.Username == request.Username || u.Email == request.Username);
+
+            if (user == null || !user.IsActive)
+            {
+                await RecordFailedLoginAsync(request.Username, ipAddress, "User not found or inactive");
+                return new LoginResponse
+                {
+                    Success = false,
+                    ErrorMessage = "Invalid username or password"
+                };
+            }
+
+            if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+            {
+                await RecordFailedLoginAsync(request.Username, ipAddress, "Invalid password");
+                return new LoginResponse
+                {
+                    Success = false,
+                    ErrorMessage = "Invalid username or password"
+                };
+            }
+
+            // Record successful login
+            await RecordSuccessfulLoginAsync(user.Username, ipAddress);
+
+            // Generate tokens
+            var accessToken = _jwtService.GenerateAccessToken(user);
+            var refreshToken = _jwtService.GenerateRefreshToken();
+            var refreshTokenExpiry = DateTime.UtcNow.AddDays(7);
+
+            // Save refresh token
+            var refreshTokenEntity = new RefreshToken
+            {
+                Token = refreshToken,
+                UserId = user.Id,
+                ExpiresAt = refreshTokenExpiry,
+                CreatedAt = DateTime.UtcNow,
+                CreatedByIp = ipAddress
+            };
+
+            _context.RefreshTokens.Add(refreshTokenEntity);
+            await _context.SaveChangesAsync();
+
+            // Update last login
+            user.LastLoginAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            // Get roles and permissions
+            var roles = user.UserRoles.Select(ur => ur.Role.Name).ToList();
+            var permissions = await GetUserPermissionsAsync(user.Id.ToString());
+
+            var userInfo = new UserInfo
+            {
+                Id = user.Id.ToString(),
+                Username = user.Username,
+                Email = user.Email,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                FullName = $"{user.FirstName} {user.LastName}",
+                Roles = roles,
+                Permissions = permissions,
+                HospitalId = user.HospitalId?.ToString() ?? string.Empty,
+                DepartmentId = user.DepartmentId?.ToString() ?? string.Empty
+            };
+
+            return new LoginResponse
+            {
+                Success = true,
+                AccessToken = accessToken,
+                RefreshToken = refreshToken,
+                AccessTokenExpiresAt = DateTime.UtcNow.AddMinutes(60),
+                RefreshTokenExpiresAt = DateTime.UtcNow.AddDays(7),
+                User = userInfo
+            };
+        }
+
+        public async Task<RegisterResponse> RegisterAsync(RegisterRequest request)
+        {
+            if (await _context.Users.AnyAsync(u => u.Username == request.Username))
+            {
+                return new RegisterResponse
+                {
+                    Success = false,
+                    ErrorMessage = "Username already exists"
+                };
+            }
+
+            if (await _context.Users.AnyAsync(u => u.Email == request.Email))
+            {
+                return new RegisterResponse
+                {
+                    Success = false,
+                    ErrorMessage = "Email already registered"
+                };
+            }
+
+            var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
+
+            var user = new User
+            {
+                Id = Guid.NewGuid(),
+                Username = request.Username,
+                Email = request.Email,
+                PasswordHash = passwordHash,
+                FirstName = request.FirstName,
+                LastName = request.LastName,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = Guid.Empty,
+                Status = "Active"
+            };
+
+            _context.Users.Add(user);
+            await _context.SaveChangesAsync();
+
+            // Assign default role
+            var userRole = await _context.Roles.FirstOrDefaultAsync(r => r.Name == "User");
+            if (userRole != null)
+            {
+                var userRoleEntity = new UserRole
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = user.Id,
+                    RoleId = userRole.Id,
+                    AssignedAt = DateTime.UtcNow,
+                    AssignedBy = Guid.Empty
+                };
+                _context.UserRoles.Add(userRoleEntity);
+                await _context.SaveChangesAsync();
+            }
+
+            return new RegisterResponse
+            {
+                Success = true,
+                UserId = user.Id.ToString()
+            };
+        }
+
+        public async Task<RefreshTokenResponse> RefreshTokenAsync(string refreshToken, string ipAddress)
+        {
+            var storedToken = await _context.RefreshTokens
+                .Include(rt => rt.User)
+                .FirstOrDefaultAsync(rt => rt.Token == refreshToken);
+
+            if (storedToken == null)
+            {
+                return new RefreshTokenResponse
+                {
+                    Success = false,
+                    ErrorMessage = "Invalid refresh token"
+                };
+            }
+
+            if (storedToken.IsRevoked)
+            {
+                return new RefreshTokenResponse
+                {
+                    Success = false,
+                    ErrorMessage = "Refresh token has been revoked"
+                };
+            }
+
+            if (storedToken.ExpiresAt < DateTime.UtcNow)
+            {
+                return new RefreshTokenResponse
+                {
+                    Success = false,
+                    ErrorMessage = "Refresh token has expired"
+                };
+            }
+
+            var user = storedToken.User;
+            if (user == null || !user.IsActive)
+            {
+                return new RefreshTokenResponse
+                {
+                    Success = false,
+                    ErrorMessage = "User not found or inactive"
+                };
+            }
+
+            // Revoke old token
+            storedToken.IsRevoked = true;
+            storedToken.RevokedAt = DateTime.UtcNow;
+            storedToken.RevokedByIp = ipAddress;
+
+            // Generate new tokens
+            var newAccessToken = _jwtService.GenerateAccessToken(storedToken.User);
+            var newRefreshToken = _jwtService.GenerateRefreshToken();
+            var newRefreshTokenExpiry = DateTime.UtcNow.AddDays(7);
+
+            var newRefreshTokenEntity = new RefreshToken
+            {
+                Token = newRefreshToken,
+                UserId = user.Id,
+                ExpiresAt = DateTime.UtcNow.AddDays(7),
+                CreatedAt = DateTime.UtcNow,
+                CreatedByIp = ipAddress
+            };
+
+            _context.RefreshTokens.Add(newRefreshTokenEntity);
+
+            // Revoke old token
+            storedToken.IsRevoked = true;
+            storedToken.RevokedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            return new RefreshTokenResponse
+            {
+                Success = true,
+                AccessToken = _jwtService.GenerateAccessToken(storedToken.User),
+                RefreshToken = newRefreshToken,
+                AccessTokenExpiresAt = DateTime.UtcNow.AddMinutes(60),
+                RefreshTokenExpiresAt = DateTime.UtcNow.AddDays(7)
+            };
+        }
+
+        public async Task<LogoutResponse> LogoutAsync(string refreshToken, string ipAddress)
+        {
+            var storedToken = await _context.RefreshTokens
+                .FirstOrDefaultAsync(rt => rt.Token == refreshToken);
+
+            if (storedToken != null)
+            {
+                storedToken.IsRevoked = true;
+                storedToken.RevokedAt = DateTime.UtcNow;
+                storedToken.RevokedByIp = ipAddress;
+                await _context.SaveChangesAsync();
+            }
+
+            return new LogoutResponse
+            {
+                Success = true
+            };
+        }
+
+        public async Task<ChangePasswordResponse> ChangePasswordAsync(string userId, ChangePasswordRequest request)
+        {
+            if (!Guid.TryParse(userId, out var userGuid))
+            {
+                return new ChangePasswordResponse
+                {
+                    Success = false,
+                    ErrorMessage = "Invalid user ID"
+                };
+            }
+
+            var user = await _context.Users.FindAsync(userGuid);
+            if (user == null)
+            {
+                return new ChangePasswordResponse
+                {
+                    Success = false,
+                    ErrorMessage = "User not found"
+                };
+            }
+
+            if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
+            {
+                return new ChangePasswordResponse
+                {
+                    Success = false,
+                    ErrorMessage = "Current password is incorrect"
+                };
+            }
+
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+            user.UpdatedAt = DateTime.UtcNow;
+            user.UpdatedBy = Guid.Parse(userId);
+
+            await _context.SaveChangesAsync();
+
+            // Revoke all refresh tokens
+            var refreshTokens = await _context.RefreshTokens
+                .Where(rt => rt.UserId == userGuid && !rt.IsRevoked)
+                .ToListAsync();
+
+            foreach (var token in refreshTokens)
+            {
+                token.IsRevoked = true;
+                token.RevokedAt = DateTime.UtcNow;
+                token.RevokedByIp = ""; // We don't track IP for revocation in this simple version
+            }
+
+            await _context.SaveChangesAsync();
+
+            return new ChangePasswordResponse
+            {
+                Success = true
+            };
+        }
+
+        public async Task<ForgotPasswordResponse> ForgotPasswordAsync(ForgotPasswordRequest request)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+            
+            // Always return success to prevent email enumeration
+            return new ForgotPasswordResponse
+            {
+                Success = true
+            };
+        }
+
+        public async Task<ResetPasswordResponse> ResetPasswordAsync(ResetPasswordRequest request)
+        {
+            // TODO: Implement password reset with token validation
+            return new ResetPasswordResponse
+            {
+                Success = true
+            };
+        }
+
+        public async Task<UserInfo> GetUserByIdAsync(string userId)
+        {
+            if (!Guid.TryParse(userId, out var userGuid))
+                return null;
+
+            var user = await _context.Users
+                .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
+                .FirstOrDefaultAsync(u => u.Id == userGuid);
+
+            if (user == null)
+                return null;
+
+            return MapToUserInfo(user);
+        }
+
+        public async Task<UserInfo> GetUserByUsernameAsync(string username)
+        {
+            var user = await _context.Users
+                .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
+                .FirstOrDefaultAsync(u => u.Username == username);
+
+            if (user == null)
+                return null;
+
+            return MapToUserInfo(user);
+        }
+
+        public async Task<UserInfo> GetUserByEmailAsync(string email)
+        {
+            var user = await _context.Users
+                .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
+                .FirstOrDefaultAsync(u => u.Email == email);
+
+            if (user == null)
+                return null;
+
+            return MapToUserInfo(user);
+        }
+
+        public async Task<bool> ValidateTokenAsync(string token)
+        {
+            try
+            {
+                var principal = _jwtService.GetPrincipalFromExpiredToken(token);
+                return principal != null;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public async Task<List<string>> GetUserRolesAsync(string userId)
+        {
+            if (!Guid.TryParse(userId, out var userGuid))
+                return new List<string>();
+
+            return await _context.UserRoles
+                .Where(ur => ur.UserId == userGuid)
+                .Include(ur => ur.Role)
+                .Select(ur => ur.Role.Name)
+                .ToListAsync();
+        }
+
+        public async Task<List<string>> GetUserPermissionsAsync(string userId)
+        {
+            if (!Guid.TryParse(userId, out var userGuid))
+                return new List<string>();
+
+            return await _context.UserRoles
+                .Where(ur => ur.UserId == userGuid)
+                .Include(ur => ur.Role)
+                .ThenInclude(r => r.RolePermissions)
+                .ThenInclude(rp => rp.Permission)
+                .SelectMany(ur => ur.Role.RolePermissions.Select(rp => rp.Permission.Name))
+                .Distinct()
+                .ToListAsync();
+        }
+
+        public async Task<bool> IsUserInRoleAsync(string userId, string role)
+        {
+            if (!Guid.TryParse(userId, out var userGuid))
+                return false;
+
+            return await _context.UserRoles
+                .AnyAsync(ur => ur.UserId == userGuid && ur.Role.Name == role);
+        }
+
+        public async Task<bool> HasPermissionAsync(string userId, string permission)
+        {
+            var permissions = await GetUserPermissionsAsync(userId);
+            return permissions.Contains(permission);
+        }
+
+        public async Task<bool> ValidateCredentialsAsync(string username, string password)
+        {
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.Username == username || u.Email == username);
+
+            if (user == null || !user.IsActive)
+                return false;
+
+            return BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);
+        }
+
+        public async Task<UserInfo> GetUserByIdAsync(Guid userId)
+        {
+            var user = await _context.Users
+                .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user == null)
+                return null;
+
+            return MapToUserInfo(user);
+        }
+
+        public async Task<bool> IsEmailUniqueAsync(string email, string? excludeUserId = null)
+        {
+            var query = _context.Users.Where(u => u.Email == email);
+            
+            if (Guid.TryParse(excludeUserId, out var excludeGuid))
+            {
+                query = query.Where(u => u.Id != excludeGuid);
+            }
+
+            return !await query.AnyAsync();
+        }
+
+        public async Task<bool> IsUsernameUniqueAsync(string username, string? excludeUserId = null)
+        {
+            var query = _context.Users.Where(u => u.Username == username);
+            
+            if (Guid.TryParse(excludeUserId, out var excludeGuid))
+            {
+                query = query.Where(u => u.Id != excludeGuid);
+            }
+
+            return !await query.AnyAsync();
+        }
+
+        private async Task RecordFailedLoginAsync(string username, string ipAddress, string reason)
+        {
+            var attempt = new LoginAttempt
+            {
+                Username = username,
+                IpAddress = ipAddress,
+                Succeeded = false,
+                AttemptTime = DateTime.UtcNow,
+                Reason = reason
+            };
+
+            _context.LoginAttempts.Add(attempt);
+            await _context.SaveChangesAsync();
+        }
+
+        private async Task RecordSuccessfulLoginAsync(string username, string ipAddress)
+        {
+            var attempt = new LoginAttempt
+            {
+                Username = username,
+                IpAddress = ipAddress,
+                Succeeded = true,
+                AttemptTime = DateTime.UtcNow
+            };
+
+            _context.LoginAttempts.Add(attempt);
+            await _context.SaveChangesAsync();
+        }
+
+        private UserInfo MapToUserInfo(User user)
+        {
+            var roles = user.UserRoles?.Select(ur => ur.Role?.Name).Where(r => !string.IsNullOrEmpty(r)).ToList() ?? new List<string>();
+            
+            return new UserInfo
+            {
+                Id = user.Id.ToString(),
+                Username = user.Username,
+                Email = user.Email,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                FullName = $"{user.FirstName} {user.LastName}".Trim(),
+                Roles = roles,
+                Permissions = new List<string>(),
+                HospitalId = user.HospitalId?.ToString() ?? string.Empty,
+                DepartmentId = user.DepartmentId?.ToString() ?? string.Empty
+            };
+        }
+    }
+}

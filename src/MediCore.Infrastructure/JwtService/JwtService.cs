@@ -1,11 +1,11 @@
+using MediCore.Application.Features.Authentication.Interfaces;
 using MediCore.Domain.Entities;
 using Microsoft.Extensions.Configuration;
-using System;
+using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
-using Microsoft.IdentityModel.Tokens;
-using System.Threading.Tasks;
 
 namespace MediCore.Infrastructure.Auth
 {
@@ -18,30 +18,36 @@ namespace MediCore.Infrastructure.Auth
             _configuration = configuration;
         }
 
-        public string GenerateToken(User user)
+        public string GenerateAccessToken(User user)
         {
             var claims = new[]
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.Username),
                 new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Role, user.Role ?? "User")
+                new Claim(ClaimTypes.Role, user.UserRoles?.FirstOrDefault()?.Role?.Name ?? "User")
             };
 
-            var key = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(_configuration.GetSection("Jwt:Key").Value ?? "default-secret-key-for-medicore-hms"));
-
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"] ?? "MediCoreHMS-SecretKey-2024-SuperSecretKeyForJWT-TokenGeneration-AtLeast32CharsLong"));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
             var token = new JwtSecurityToken(
-                issuer: _configuration.GetSection("Jwt:Issuer").Value ?? "MedicoreHMS",
-                audience: _configuration.GetSection("Jwt:Audience").Value ?? "MedicoreHMSClients",
+                issuer: _configuration["Jwt:Issuer"] ?? "MediCoreHMS",
+                audience: _configuration["Jwt:Audience"] ?? "MediCoreHMSClients",
                 claims: claims,
-                expires: DateTime.Now.AddHours(double.Parse(_configuration.GetSection("Jwt:ExpiresInHours").Value ?? "24")),
+                expires: DateTime.UtcNow.AddMinutes(int.Parse(_configuration["Jwt:ExpiresInMinutes"] ?? "60")),
                 signingCredentials: creds
             );
 
             return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        public string GenerateRefreshToken()
+        {
+            var randomBytes = new byte[64];
+            using var rng = RandomNumberGenerator.Create();
+            rng.GetBytes(randomBytes);
+            return Convert.ToBase64String(randomBytes);
         }
 
         public ClaimsPrincipal GetPrincipalFromExpiredToken(string token)
@@ -49,17 +55,22 @@ namespace MediCore.Infrastructure.Auth
             var tokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuer = true,
-                ValidIssuer = _configuration.GetSection("Jwt:Issuer").Value ?? "MedicoreHMS",
+                ValidIssuer = _configuration["Jwt:Issuer"] ?? "MediCoreHMS",
                 ValidateAudience = true,
-                ValidAudience = _configuration.GetSection("Jwt:Audience").Value ?? "MedicoreHMSClients",
-                ValidateLifetime = true,
-                IssuerSigningKey = new SymmetricSecurityKey(
-                    Encoding.UTF8.GetBytes(_configuration.GetSection("Jwt:Key").Value ?? "default-secret-key-for-medicore-hms"))
+                ValidAudience = _configuration["Jwt:Audience"] ?? "MediCoreHMSClients",
+                ValidateLifetime = false, // Don't validate lifetime for refresh token
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"] ?? "MediCoreHMS-SecretKey-2024-SuperSecretKeyForJWT-TokenGeneration-AtLeast32CharsLong"))
             };
 
             var tokenHandler = new JwtSecurityTokenHandler();
-            SecurityToken securityToken;
-            var principal = tokenHandler.ValidateToken(token, tokenValidationParameters, out securityToken);
+            var principal = tokenHandler.ValidateToken(token, tokenValidationParameters, out SecurityToken securityToken);
+
+            if (securityToken is not JwtSecurityToken jwtSecurityToken || 
+                !jwtSecurityToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase))
+            {
+                throw new SecurityTokenException("Invalid token");
+            }
+
             return principal;
         }
     }

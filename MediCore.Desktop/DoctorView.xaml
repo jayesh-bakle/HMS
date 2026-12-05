@@ -1,0 +1,42 @@
+<UserControl x:Class="MediCore.Desktop.DoctorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/schema/2008/compatibility"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="450" d:DesignWidth="800">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Vertical" Margin="0,0,0,10">
+            <TextBlock Text="Doctors" FontSize="18" FontWeight="Bold" Margin="0,0,0,10" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Text="{Binding FirstName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,5,0" ToolTip="First Name" />
+                <TextBox Grid.Column="1" Text="{Binding LastName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,5,0" ToolTip="Last Name" />
+                <TextBox Grid.Column="2" Text="{Binding Specialization, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,5,0" ToolTip="Specialization" />
+                <TextBox Grid.Column="3" Text="{Binding HospitalId, UpdateSourceTrigger=PropertyChanged}" Margin="5,0,5,0" ToolTip="Hospital ID" />
+                <Button Grid.Column="4" Content="Create" Command="{Binding CreateCommand}" Margin="5,0,0,0" Padding="10,5" />
+            </StackPanel>
+            <TextBlock Text="{Binding Message}" Foreground="Green" Margin="0,5,0,0" />
+        </StackPanel>
+
+        <DataGrid Grid.Row="1" ItemsSource="{Binding Doctors}" AutoGenerateColumns="False" CanUserAddRows="False">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Name" Binding="{Binding FullName}" />
+                <DataGridTextColumn Header="Specialization" Binding="{Binding Specialization}" />
+                <DataGridTextColumn Header="Email" Binding="{Binding Email}" />
+                <DataGridTextColumn Header="Status" Binding="{Binding Status}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>

@@ -1,8 +1,26 @@
 using MediCore.Application.Common.Interfaces;
 using MediCore.Application.Features.Authentication.Interfaces;
 using MediCore.Application.Features.Authentication.Services;
+using MediCore.Application.Features.Billing.Interfaces;
+using MediCore.Application.Features.Billing.Services;
+using MediCore.Application.Features.Clinical.Interfaces;
+using MediCore.Application.Features.Clinical.Services;
+using MediCore.Application.Features.Inventory.Interfaces;
+using MediCore.Application.Features.Inventory.Services;
+using MediCore.Application.Features.IPD.Interfaces;
+using MediCore.Application.Features.IPD.Services;
+using MediCore.Application.Features.Laboratory.Interfaces;
+using MediCore.Application.Features.Laboratory.Services;
+using MediCore.Application.Features.OPD.Interfaces;
+using MediCore.Application.Features.OPD.Services;
 using MediCore.Application.Features.PatientRegistration.Interfaces;
 using MediCore.Application.Features.PatientRegistration.Services;
+using MediCore.Application.Features.Pharmacy.Interfaces;
+using MediCore.Application.Features.Pharmacy.Services;
+using MediCore.Application.Features.Radiology.Interfaces;
+using MediCore.Application.Features.Radiology.Services;
+using MediCore.Application.Features.HR.Interfaces;
+using MediCore.Application.Features.HR.Services;
 using MediCore.Infrastructure.Auth;
 using MediCore.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -13,24 +31,41 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuration
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "MediCoreHMS-SecretKey-2024-SuperSecretKeyForJWT-TokenGeneration-AtLeast32CharsLong";
 
-// Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("MediCoreConnectionString")));
 
 builder.Services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<ApplicationDbContext>());
 
-// Application services
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 
-// Controllers
+builder.Services.AddScoped<IInvoiceService, InvoiceService>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+
+builder.Services.AddScoped<IClinicalNoteService, ClinicalNoteService>();
+
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+
+builder.Services.AddScoped<IAdmissionService, AdmissionService>();
+
+builder.Services.AddScoped<ILabOrderService, LabOrderService>();
+
+builder.Services.AddScoped<IRadiologyOrderService, RadiologyOrderService>();
+
+builder.Services.AddScoped<IDoctorService, DoctorService>();
+builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+
+builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IStockService, StockService>();
+
+builder.Services.AddScoped<IPrescriptionService, PrescriptionService>();
+builder.Services.AddScoped<IMedicineService, MedicineService>();
+
 builder.Services.AddControllers();
 
-// Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -60,7 +95,6 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// JWT Authentication
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {

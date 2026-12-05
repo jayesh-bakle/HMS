@@ -29,6 +29,17 @@ namespace MediCore.Application.Common.Interfaces
         DbSet<Prescription> Prescriptions { get; }
         DbSet<Invoice> Invoices { get; }
         DbSet<Admission> Admissions { get; }
+        DbSet<LabTest> LabTests { get; }
+        DbSet<LabOrder> LabOrders { get; }
+        DbSet<LabOrderItem> LabOrderItems { get; }
+        DbSet<RadiologyTest> RadiologyTests { get; }
+        DbSet<RadiologyOrder> RadiologyOrders { get; }
+        DbSet<RadiologyOrderItem> RadiologyOrderItems { get; }
+        DbSet<Product> Products { get; }
+        DbSet<StockAdjustment> StockAdjustments { get; }
+        DbSet<Medicine> Medicines { get; }
+        DbSet<Employee> Employees { get; }
+        DbSet<Payment> Payments { get; }
 
         Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     }

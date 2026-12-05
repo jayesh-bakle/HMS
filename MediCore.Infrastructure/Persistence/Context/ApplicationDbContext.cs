@@ -36,6 +36,17 @@ namespace MediCore.Infrastructure.Persistence.Context
         public DbSet<Prescription> Prescriptions { get; set; }
         public DbSet<Invoice> Invoices { get; set; }
         public DbSet<Admission> Admissions { get; set; }
+        public DbSet<LabTest> LabTests { get; set; }
+        public DbSet<LabOrder> LabOrders { get; set; }
+        public DbSet<LabOrderItem> LabOrderItems { get; set; }
+        public DbSet<RadiologyTest> RadiologyTests { get; set; }
+        public DbSet<RadiologyOrder> RadiologyOrders { get; set; }
+        public DbSet<RadiologyOrderItem> RadiologyOrderItems { get; set; }
+        public DbSet<Product> Products { get; set; }
+        public DbSet<StockAdjustment> StockAdjustments { get; set; }
+        public DbSet<Medicine> Medicines { get; set; }
+        public DbSet<Employee> Employees { get; set; }
+        public DbSet<Payment> Payments { get; set; }
         
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

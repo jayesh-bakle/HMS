@@ -16,8 +16,7 @@ namespace MediCore.Domain.Entities
         [Required]
         public Guid DoctorId { get; set; }
 
-        [Required]
-        public Guid AppointmentId { get; set; }
+        public Guid? AppointmentId { get; set; }
 
         public DateTime PrescriptionDate { get; set; } = DateTime.UtcNow;
 

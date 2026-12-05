@@ -12,6 +12,8 @@ namespace MediCore.Domain.Entities
         [Required]
         public Guid PatientId { get; set; }
 
+        public Guid? AppointmentId { get; set; }
+
         [MaxLength(500)]
         public string Title { get; set; } = string.Empty;  // e.g., "Initial Consultation", "Follow-up"
 

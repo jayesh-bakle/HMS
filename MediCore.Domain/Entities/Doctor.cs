@@ -45,6 +45,14 @@ namespace MediCore.Domain.Entities
         public Guid? UpdatedBy { get; set; }
 
         [MaxLength(50)]
+        public string LicenseNumber { get; set; } = string.Empty;
+
+        public int? ExperienceYears { get; set; }
+
+        [Range(0, double.MaxValue)]
+        public decimal? ConsultationFee { get; set; }
+
+        [MaxLength(50)]
         public string Status { get; set; } = "Active";
 
         // Navigation properties

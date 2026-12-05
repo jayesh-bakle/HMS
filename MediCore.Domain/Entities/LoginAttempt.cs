@@ -7,7 +7,7 @@ namespace MediCore.Domain.Entities
     public class LoginAttempt
     {
         [Key]
-        public int Id { get; set; }
+        public Guid Id { get; set; } = Guid.NewGuid();
 
         [Required]
         public string Username { get; set; } = string.Empty;

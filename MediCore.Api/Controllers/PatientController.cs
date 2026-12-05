@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MediCore.Application.Features.PatientRegistration.Interfaces;
+using MediCore.Domain.Entities;
 
 namespace MediCore.Api.Controllers
 {
@@ -26,7 +27,7 @@ namespace MediCore.Api.Controllers
         {
             var patient = await _patientService.GetPatientByUHIDAsync(uhid);
             if (patient == null) return NotFound();
-            return Ok(patient);
+            return Ok(ToDto(patient));
         }
 
         [HttpGet("{patientId}")]
@@ -34,7 +35,7 @@ namespace MediCore.Api.Controllers
         {
             var patient = await _patientService.GetPatientByIdAsync(patientId);
             if (patient == null) return NotFound();
-            return Ok(patient);
+            return Ok(ToDto(patient));
         }
 
         [HttpPut("{patientId}")]
@@ -56,9 +57,41 @@ namespace MediCore.Api.Controllers
         [HttpGet]
         public async Task<IActionResult> GetPatients()
         {
-            var patients = await _patientService.GetPatientListAsync();
-            return Ok(patients);
+            try
+            {
+                var patients = await _patientService.GetPatientListAsync();
+                return Ok(patients.Select(ToDto));
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { error = ex.Message, inner = ex.InnerException?.Message });
+            }
         }
+
+        private static PatientDto ToDto(Patient p)
+        {
+            return new PatientDto
+            {
+                Id = p.Id.ToString(),
+                UHID = p.UHID,
+                FirstName = p.FirstName,
+                LastName = p.LastName,
+                MobileNumber = p.MobileNumber,
+                Email = p.Email,
+                Status = p.Status
+            };
+        }
+    }
+
+    public class PatientDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string UHID { get; set; } = string.Empty;
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string MobileNumber { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
     }
 
     public class CreatePatientRequest

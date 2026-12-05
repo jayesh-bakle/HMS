@@ -72,7 +72,7 @@ namespace MediCore.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetPayments([FromQuery] Billing.DTOs.PaymentSearchRequest request)
+        public async Task<IActionResult> GetPayments([FromQuery] PaymentSearchRequest request)
         {
             var result = await _paymentService.GetPaymentsAsync(request);
             return Ok(result);

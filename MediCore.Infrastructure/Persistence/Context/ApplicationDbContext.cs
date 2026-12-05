@@ -99,6 +99,14 @@ namespace MediCore.Infrastructure.Persistence.Context
                 entity.Property(e => e.Action).IsRequired();
                 entity.Property(e => e.Details).HasMaxLength(500);
                 entity.Property(e => e.IPAddress).HasMaxLength(50);
+                // Explicitly configure the PerformedBy relationship to User
+                entity.HasOne<User>()
+                      .WithMany()
+                      .HasForeignKey("PerformedBy")
+                      .OnDelete(DeleteBehavior.NoAction);
+                // Ignore any convention-based navigation properties
+                entity.Ignore("User");
+                entity.Ignore("CreatedAuditLogs");
             });
             
             modelBuilder.Entity<Department>(entity =>
@@ -159,7 +167,7 @@ namespace MediCore.Infrastructure.Persistence.Context
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Title).IsRequired().HasMaxLength(500);
-                entity.Property(e => e.Content).HasColumnType("nvarchar(max)");
+                entity.Property(e => e.Content).HasColumnType("text");
                 entity.Property(e => e.CreatedAt).IsRequired();
                 entity.Property(e => e.CreatedBy).IsRequired();
                 entity.HasOne(c => c.Patient).WithMany().HasForeignKey(c => c.PatientId);
@@ -212,8 +220,8 @@ namespace MediCore.Infrastructure.Persistence.Context
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.OriginalClinicalNoteId).IsRequired();
                 entity.Property(e => e.AmendedBy).IsRequired();
-                entity.Property(e => e.OriginalContent).HasColumnType("nvarchar(max)");
-                entity.Property(e => e.AmendedContent).HasColumnType("nvarchar(max)");
+                entity.Property(e => e.OriginalContent).HasColumnType("text");
+                entity.Property(e => e.AmendedContent).HasColumnType("text");
                 entity.Property(e => e.AmendmentDate).IsRequired();
                 entity.Property(e => e.Reason).HasMaxLength(500);
                 entity.Property(e => e.Status).IsRequired().HasDefaultValue("Pending");

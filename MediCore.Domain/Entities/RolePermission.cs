@@ -11,11 +11,11 @@ public class RolePermission
 {
     [Key]
     [Column(Order = 0)]
-    public int RoleId { get; set; }
+    public Guid RoleId { get; set; }
 
     [Key]
     [Column(Order = 1)]
-    public int PermissionId { get; set; }
+    public Guid PermissionId { get; set; }
 
     [ForeignKey("RoleId")]
     public virtual Role Role { get; set; } = null!;

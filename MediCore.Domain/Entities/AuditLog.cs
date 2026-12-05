@@ -36,6 +36,16 @@ public class AuditLog
     [MaxLength(2000)]
     public string? NewValues { get; set; }
 
+    [Required]
+    [MaxLength(100)]
+    public string EntityType { get; set; } = string.Empty;
+
+    [MaxLength(1000)]
+    public string? Details { get; set; }
+
+    [MaxLength(50)]
+    public string? IPAddress { get; set; }
+
     [Column(TypeName = "timestamp with time zone")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

@@ -70,10 +70,25 @@ public class Patient
     [MaxLength(20)]
     public string? Gender { get; set; }
 
+    [MaxLength(30)]
+    public string? MaritalStatus { get; set; }
+
+    [MaxLength(50)]
+    public string? Nationality { get; set; }
+
+    [MaxLength(20)]
+    public string? PhoneNumber { get; set; }
+
+    [MaxLength(100)]
+    public string? Email { get; set; }
+
     [MaxLength(500)]
     public string? PhotographUrl { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    [MaxLength(50)]
+    public string Status { get; set; } = "Active";
 
     [Column(TypeName = "timestamp with time zone")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

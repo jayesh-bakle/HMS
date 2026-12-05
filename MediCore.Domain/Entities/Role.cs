@@ -26,5 +26,7 @@ namespace MediCore.Domain.Entities
 
         [MaxLength(50)]
         public string Status { get; set; } = "Active";  // Active, Inactive, Suspended
+
+        public virtual ICollection<RolePermission> RolePermissions { get; set; } = new List<RolePermission>();
     }
 }

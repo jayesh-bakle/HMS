@@ -1,0 +1,10 @@
+<Window x:Class="MediCore.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MediCore HMS" Height="450" Width="800">
+    <Grid>
+        <TextBlock Text="MediCore Hospital Management System" 
+                   HorizontalAlignment="Center" VerticalAlignment="Center" 
+                   FontSize="24" FontWeight="Bold"/>
+    </Grid>
+</Window>

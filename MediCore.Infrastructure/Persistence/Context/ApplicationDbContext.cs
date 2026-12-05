@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using MediCore.Application.Common.Interfaces;
+using MediCore.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediCore.Infrastructure.Persistence.Context
 {
-    public class ApplicationDbContext : DbContext
+    public class ApplicationDbContext : DbContext, IApplicationDbContext
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
         
@@ -59,7 +62,7 @@ namespace MediCore.Infrastructure.Persistence.Context
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Name).IsRequired();
-                entity.Property(e => e.Description).IsMaxLength(200);
+                entity.Property(e => e.Description).HasMaxLength(200);
                 entity.Property(e => e.Status).HasDefaultValue("Active");
             });
             
@@ -67,7 +70,7 @@ namespace MediCore.Infrastructure.Persistence.Context
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Name).IsRequired();
-                entity.Property(e => e.Description).IsMaxLength(200);
+                entity.Property(e => e.Description).HasMaxLength(200);
                 entity.Property(e => e.Status).HasDefaultValue("Active");
             });
             
@@ -83,15 +86,15 @@ namespace MediCore.Infrastructure.Persistence.Context
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.EntityType).IsRequired();
                 entity.Property(e => e.Action).IsRequired();
-                entity.Property(e => e.Details).IsMaxLength(500);
-                entity.Property(e => e.IPAddress).IsMaxLength(50);
+                entity.Property(e => e.Details).HasMaxLength(500);
+                entity.Property(e => e.IPAddress).HasMaxLength(50);
             });
             
             modelBuilder.Entity<Department>(entity =>
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Name).IsRequired();
-                entity.Property(e => e.Description).IsMaxLength(500);
+                entity.Property(e => e.Description).HasMaxLength(500);
                 entity.Property(e => e.Status).HasDefaultValue("Active");
             });
             
@@ -103,12 +106,12 @@ namespace MediCore.Infrastructure.Persistence.Context
                 entity.Property(e => e.LastName).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.DateOfBirth).IsRequired();
                 entity.Property(e => e.Gender).IsRequired().HasMaxLength(20);
-                entity.Property(e => e.BloodGroup).IsMaxLength(10);
-                entity.Property(e => e.MaritalStatus).IsMaxLength(30);
-                entity.Property(e => e.Nationality).IsMaxLength(50);
-                entity.Property(e => e.Address).IsRequired().IsMaxLength(500);
-                entity.Property(e => e.PhoneNumber).IsRequired().IsMaxLength(20);
-                entity.Property(e => e.Email).IsMaxLength(100);
+                entity.Property(e => e.BloodGroup).HasMaxLength(10);
+                entity.Property(e => e.MaritalStatus).HasMaxLength(30);
+                entity.Property(e => e.Nationality).HasMaxLength(50);
+                entity.Property(e => e.Address).IsRequired().HasMaxLength(500);
+                entity.Property(e => e.PhoneNumber).IsRequired().HasMaxLength(20);
+                entity.Property(e => e.Email).HasMaxLength(100);
                 entity.Property(e => e.CreatedAt).IsRequired();
                 entity.Property(e => e.CreatedBy).IsRequired();
                 entity.Property(e => e.UpdatedAt).IsRequired();
@@ -121,11 +124,11 @@ namespace MediCore.Infrastructure.Persistence.Context
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.FirstName).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.LastName).IsRequired().HasMaxLength(100);
-                entity.Property(e => e.Specialization).IsMaxLength(50);
-                entity.Property(e => e.Qualification).IsMaxLength(200);
-                entity.Property(e => e.Gender).IsMaxLength(20);
-                entity.Property(e => e.ContactNumber).IsMaxLength(50);
-                entity.Property(e => e.Email).IsMaxLength(100);
+                entity.Property(e => e.Specialization).HasMaxLength(50);
+                entity.Property(e => e.Qualification).HasMaxLength(200);
+                entity.Property(e => e.Gender).HasMaxLength(20);
+                entity.Property(e => e.ContactNumber).HasMaxLength(50);
+                entity.Property(e => e.Email).HasMaxLength(100);
                 entity.Property(e => e.Status).IsRequired().HasDefaultValue("Active");
                 entity.HasOne(d => d.Hospital).WithMany().HasForeignKey(d => d.HospitalId);
             });
@@ -145,7 +148,7 @@ namespace MediCore.Infrastructure.Persistence.Context
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Title).IsRequired().HasMaxLength(500);
-                entity.Property(e => e.Content).IsColumnType("nvarchar(max)");
+                entity.Property(e => e.Content).HasColumnType("nvarchar(max)");
                 entity.Property(e => e.CreatedAt).IsRequired();
                 entity.Property(e => e.CreatedBy).IsRequired();
                 entity.HasOne(c => c.Patient).WithMany().HasForeignKey(c => c.PatientId);
@@ -156,9 +159,9 @@ namespace MediCore.Infrastructure.Persistence.Context
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.VisitDate).IsRequired();
                 entity.Property(e => e.VisitType).IsRequired().HasMaxLength(50);
-                entity.Property(e => e.ChiefComplaint).IsMaxLength(500);
-                entity.Property(e => e.VitalsRecorded).IsMaxLength(500);
-                entity.Property(e => e.Diagnosis).IsMaxLength(200);
+                entity.Property(e => e.ChiefComplaint).HasMaxLength(500);
+                entity.Property(e => e.VitalsRecorded).HasMaxLength(500);
+                entity.Property(e => e.Diagnosis).HasMaxLength(200);
                 entity.HasOne(v => v.Patient).WithMany().HasForeignKey(v => v.PatientId);
                 entity.HasOne(v => v.Department).WithMany().HasForeignKey(v => v.DepartmentId);
             });
@@ -172,14 +175,14 @@ namespace MediCore.Infrastructure.Persistence.Context
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Language).IsRequired().HasMaxLength(100);
-                entity.Property(e => e.TimeZone).IsMaxLength(50).HasDefaultValue("UTC");
-                entity.Property(e => e.Currency).IsMaxLength(10).HasDefaultValue("USD");
-                entity.Property(e => e.NumberingSequence).IsMaxLength(50).HasDefaultValue("YYYYMMDD/NNN");
-                entity.Property(e => e.DateFormat).IsMaxLength(50).HasDefaultValue("dd/MM/yyyy");
-                entity.Property(e => e.NumberFormat).IsMaxLength(20).HasDefaultValue("0.00");
+                entity.Property(e => e.TimeZone).HasMaxLength(50).HasDefaultValue("UTC");
+                entity.Property(e => e.Currency).HasMaxLength(10).HasDefaultValue("USD");
+                entity.Property(e => e.NumberingSequence).HasMaxLength(50).HasDefaultValue("YYYYMMDD/NNN");
+                entity.Property(e => e.DateFormat).HasMaxLength(50).HasDefaultValue("dd/MM/yyyy");
+                entity.Property(e => e.NumberFormat).HasMaxLength(20).HasDefaultValue("0.00");
                 entity.Property(e => e.EnablePrinting).HasDefaultValue(true);
-                entity.Property(e => e.BrandingLogoUrl).IsMaxLength(500);
-                entity.Property(e => e.BrandingColorPalette).IsMaxLength(500);
+                entity.Property(e => e.BrandingLogoUrl).HasMaxLength(500);
+                entity.Property(e => e.BrandingColorPalette).HasMaxLength(500);
                 entity.HasOne(hc => hc.Hospital).WithMany().HasForeignKey(hc => hc.HospitalId);
             });
             
@@ -188,8 +191,8 @@ namespace MediCore.Infrastructure.Persistence.Context
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.IdentifierType).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.IdentifierValue).IsRequired().HasMaxLength(50);
-                entity.Property(e => e.IssuingAuthority).IsMaxLength(100);
-                entity.Property(e => e.Notes).IsMaxLength(500);
+                entity.Property(e => e.IssuingAuthority).HasMaxLength(100);
+                entity.Property(e => e.Notes).HasMaxLength(500);
                 entity.HasOne(pi => pi.Patient).WithMany().HasForeignKey(pi => pi.PatientId);
             });
             
@@ -198,10 +201,10 @@ namespace MediCore.Infrastructure.Persistence.Context
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.OriginalClinicalNoteId).IsRequired();
                 entity.Property(e => e.AmendedBy).IsRequired();
-                entity.Property(e => e.OriginalContent).IsColumnType("nvarchar(max)");
-                entity.Property(e => e.AmendedContent).IsColumnType("nvarchar(max)");
+                entity.Property(e => e.OriginalContent).HasColumnType("nvarchar(max)");
+                entity.Property(e => e.AmendedContent).HasColumnType("nvarchar(max)");
                 entity.Property(e => e.AmendmentDate).IsRequired();
-                entity.Property(e => e.Reason).IsMaxLength(500);
+                entity.Property(e => e.Reason).HasMaxLength(500);
                 entity.Property(e => e.Status).IsRequired().HasDefaultValue("Pending");
                 entity.HasOne(c => c.OriginalClinicalNote).WithMany().HasForeignKey(c => c.OriginalClinicalNoteId);
             });
@@ -219,7 +222,7 @@ namespace MediCore.Infrastructure.Persistence.Context
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
-                entity.Property(e => e.WardType).IsMaxLength(50);
+                entity.Property(e => e.WardType).HasMaxLength(50);
                 entity.Property(e => e.Status).HasDefaultValue("Active");
                 entity.HasOne(w => w.Department).WithMany().HasForeignKey(w => w.DepartmentId);
             });

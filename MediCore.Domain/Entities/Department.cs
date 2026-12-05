@@ -25,6 +25,9 @@ public class Department
 
     public bool IsActive { get; set; } = true;
 
+    [MaxLength(50)]
+    public string Status { get; set; } = "Active";
+
     [Column(TypeName = "timestamp with time zone")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

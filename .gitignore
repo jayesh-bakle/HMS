@@ -1,0 +1,26 @@
+## Build outputs
+bin/
+obj/
+*.dll
+*.pdb
+*.cache
+*.dgspec.json
+*.targets
+*.props
+
+## NuGet
+*.nupkg
+*.nuget.cache
+project.assets.json
+project.nuget.cache
+
+## IDE
+.vs/
+*.user
+*.suo
+*.csproj.user
+
+## Temporary
+*.log
+temp/
+tmp/

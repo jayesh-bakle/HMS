@@ -1,6 +1,0 @@
-D:\HMS\MediCoreHMS\MediCore.Infrastructure\obj\Debug\net10.0\MediCore.Infrastructure.csproj.AssemblyReference.cache
-D:\HMS\MediCoreHMS\MediCore.Infrastructure\obj\Debug\net10.0\MediCore.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
-D:\HMS\MediCoreHMS\MediCore.Infrastructure\obj\Debug\net10.0\MediCore.Infrastructure.AssemblyInfoInputs.cache
-D:\HMS\MediCoreHMS\MediCore.Infrastructure\obj\Debug\net10.0\MediCore.Infrastructure.AssemblyInfo.cs
-D:\HMS\MediCoreHMS\MediCore.Infrastructure\obj\Debug\net10.0\MediCore.Infrastructure.csproj.CoreCompileInputs.cache
-D:\HMS\MediCoreHMS\MediCore.Infrastructure\obj\Debug\net10.0\MediCore.Infrastructure.sourcelink.json

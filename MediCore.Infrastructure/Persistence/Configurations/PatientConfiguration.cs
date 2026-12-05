@@ -17,8 +17,7 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
         
         builder.Property(e => e.UHID)
             .HasMaxLength(20)
-            .IsRequired()
-            .HasColumnAnnotation("Index", new IndexAnnotation(new IndexAttribute("IX_Patients_UHID") { IsUnique = true }));
+            .IsRequired();
         
         builder.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
         builder.Property(e => e.MiddleName).HasMaxLength(100);
@@ -43,6 +42,7 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
         builder.Property(e => e.UpdatedBy).HasMaxLength(100);
         
         // Indexes
+        builder.HasIndex(e => e.UHID).IsUnique();
         builder.HasIndex(e => e.MobileNumber).IsUnique(false);
         builder.HasIndex(e => e.ABHAID).IsUnique(false);
         
